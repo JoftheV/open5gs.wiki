@@ -1,6 +1,7 @@
-# Open5GS Advanced API Documentation
 
-The Open5GS API provides a powerful interface for interacting with the Open5GS core network elements. This document outlines advanced API features, including authentication, resource management, and example requests and responses.
+# Advanced API Features
+
+The Open5GS API provides advanced functionalities designed to enhance user experience and optimize network performance. This document outlines advanced features including authentication mechanisms, session management, subscription management, and more.
 
 ## Table of Contents
 
@@ -19,150 +20,170 @@ The Open5GS API provides a powerful interface for interacting with the Open5GS c
 
 ## Authentication
 
-All API requests require authentication using a Bearer token. To obtain a token, you must authenticate with the Open5GS OAuth2 provider.
+To ensure secure access to the API, Open5GS employs token-based authentication. Users must obtain a token through the authentication endpoint, which is then used to authorize subsequent requests.
 
-### Token Request Example
+### Obtaining a Token
 
-```http
-POST /oauth/token HTTP/1.1
-Host: <your-open5gs-server>
-Content-Type: application/x-www-form-urlencoded
+**Endpoint:** `POST /api/auth/token`
 
-grant_type=client_credentials&client_id=<your-client-id>&client_secret=<your-client-secret>
+**Request Body:**
 
-Response Example
+```json
+{
+  "username": "user1",
+  "password": "securepassword"
+}
+
+Response:
+
+	•	Status Code: 200 OK
+	•	Body:
 
 {
-    "access_token": "your-access-token",
-    "token_type": "Bearer",
-    "expires_in": 3600
+  "token": "your_jwt_token"
 }
+
+Usage of Token
+
+Include the token in the Authorization header for subsequent API requests:
+
+Authorization: Bearer your_jwt_token
 
 API Endpoints
 
 User Equipment (UE) Management
 
-	•	Endpoint: /api/ue
-	•	Method: POST
-	•	Description: Register a new UE in the network.
+Manage user equipment registrations, updates, and removals.
 
-Request Example
+Register User Equipment
 
-POST /api/ue HTTP/1.1
-Authorization: Bearer <your-access-token>
-Content-Type: application/json
+Endpoint: POST /api/ue/register
+
+Request Body:
 
 {
-    "imsi": "123456789012345",
-    "imei": "354789123456789",
-    "msisdn": "1234567890"
+  "ueId": "ue-12345",
+  "imsi": "123456789012345",
+  "deviceType": "smartphone"
 }
 
-Response Example
+Response:
+
+	•	Status Code: 201 Created
+	•	Body:
 
 {
-    "status": "success",
-    "message": "User Equipment registered successfully."
+  "message": "User Equipment registered successfully."
 }
 
 Session Management
 
-	•	Endpoint: /api/sessions
-	•	Method: POST
-	•	Description: Create a data session for a registered UE.
+The Session Management API allows you to create, modify, and delete sessions associated with user equipment.
 
-Request Example
+Create Session
 
-POST /api/sessions HTTP/1.1
-Authorization: Bearer <your-access-token>
-Content-Type: application/json
+Endpoint: POST /api/session/create
+
+Request Body:
 
 {
-    "imsi": "123456789012345",
-    "apn": "internet",
-    "session_id": "session123",
-    "qos": {
-        "priority_level": 9,
-        "preemption_capability": true
-    }
+  "ueId": "ue-12345",
+  "serviceType": "internet",
+  "duration": 3600
 }
 
-Response Example
+Response:
+
+	•	Status Code: 201 Created
+	•	Body:
 
 {
-    "status": "success",
-    "session_id": "session123",
-    "message": "Session created successfully."
+  "sessionId": "session-12345",
+  "status": "active"
 }
+
+Delete Session
+
+Endpoint: DELETE /api/session/{sessionId}
+
+Response:
+
+	•	Status Code: 204 No Content
+	•	Body: (No content returned)
 
 Subscription Management
 
-	•	Endpoint: /api/subscriptions
-	•	Method: GET
-	•	Description: Retrieve subscription details for a specific UE.
+The Subscription Management API facilitates managing user subscriptions, including adding, updating, and retrieving subscription details.
 
-Request Example
+Retrieve Subscription Information
 
-GET /api/subscriptions?imsi=123456789012345 HTTP/1.1
-Authorization: Bearer <your-access-token>
+Endpoint: GET /api/subscription/{ueId}
 
-Response Example
+Response:
+
+	•	Status Code: 200 OK
+	•	Body:
 
 {
-    "status": "success",
-    "subscription": {
-        "imsi": "123456789012345",
-        "msisdn": "1234567890",
-        "status": "active",
-        "service_plan": "unlimited"
+  "ueId": "ue-12345",
+  "subscriptions": [
+    {
+      "serviceType": "internet",
+      "status": "active"
     }
+  ]
 }
 
 Response Codes
 
-Code	Description
-200	OK
-201	Created
-400	Bad Request
-401	Unauthorized
-404	Not Found
-500	Internal Server Error
+	•	200 OK: The request was successful.
+	•	201 Created: A new resource was successfully created.
+	•	204 No Content: The request was successful, but there is no content to return.
+	•	400 Bad Request: The request was invalid or cannot be processed.
+	•	404 Not Found: The specified resource was not found.
+	•	401 Unauthorized: Authentication failed or token is missing/invalid.
+	•	429 Too Many Requests: Rate limit exceeded.
+	•	500 Internal Server Error: An error occurred on the server.
 
 Examples
 
 Registering a User Equipment
 
-To register a new UE, use the /api/ue endpoint with the necessary information about the UE, such as IMSI, IMEI, and MSISDN.
+{
+  "ueId": "ue-12345",
+  "imsi": "123456789012345",
+  "deviceType": "smartphone"
+}
 
 Creating a Session
 
-To create a new data session for a registered UE, send a POST request to the /api/sessions endpoint with the relevant session details.
+{
+  "ueId": "ue-12345",
+  "serviceType": "internet",
+  "duration": 3600
+}
 
 Retrieving Subscription Information
 
-You can retrieve a UE’s subscription details using the /api/subscriptions endpoint with the IMSI as a query parameter.
+{
+  "ueId": "ue-12345",
+  "subscriptions": [
+    {
+      "serviceType": "internet",
+      "status": "active"
+    }
+  ]
+}
 
 Rate Limiting
 
-The API implements rate limiting to ensure fair use and prevent abuse. Each client can make a maximum of 100 requests per minute. If the limit is exceeded, a 429 Too Many Requests response will be returned.
+To ensure fair use of the API, Open5GS implements rate limiting. Users are limited to a specific number of requests per minute. If the limit is exceeded, a 429 Too Many Requests response will be returned.
 
 Conclusion
 
-This documentation covers the advanced API features of Open5GS, allowing you to manage user equipment, sessions, and subscriptions effectively. Ensure that you have the necessary authentication tokens and permissions to access these endpoints.
+The advanced features of the Open5GS API empower developers to build robust applications with extensive functionalities. By utilizing the authentication, session management, and subscription management features, developers can ensure a seamless experience for users on the Open5GS network. For further assistance, refer to the other documentation sections or reach out to the support team.
 
-For further details and updates, refer to the official [Open5GS Documentation](https://open5gs.org/docs/).
-
-### Steps to Finalize the `api.md` File
-
-1. **Create the File**: If you haven't created it yet, create a new file named `api.md` in your Open5GS wiki directory.
-
-2. **Copy the Final Content**: Paste the finalized content above into the `api.md` file.
-
-3. **Commit Your Changes**: Use the following commands to add, commit, and push your changes to the repository:
-
-   ```bash
-   git add api.md
-   git commit -m "Add advanced API documentation for Open5GS"
-   git push origin main
-
-	4.	Review on GitHub: After pushing, visit your GitHub wiki page to confirm that the api.md file displays correctly.
+### Notes
+- Ensure all endpoints and data structures reflect your actual API.
+- Customize any sections as needed for your audience or project specifics.
+- This markdown file is ready to be integrated into your GitHub wiki or documentation site. If you need additional changes or new sections, let me know!
